@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apartment & BH POS v2.1 - Cloud Sync</title>
+  <style>
+    :root {
+      --navy: #1e293b; --bg: #f1f5f9; --card: #ffffff; --border: #e2e8f0;
+      --text: #1e293b; --muted: #64748b; --blue: #2563eb; --blue-hover: #1d4ed8;
+      --blue-soft: #eff6ff; --blue-text: #1d4ed8; --green: #16a34a;
+      --green-soft: #dcfce7; --green-text: #15803d; --red: #dc2626;
+      --red-soft: #fee2e2; --red-text: #b91c1c; --amber: #d97706;
+      --amber-soft: #fef3c7; --amber-text: #b45309;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.45; }
+
+    .topbar { background: var(--navy); color: #fff; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { font-size: 18px; font-weight: 700; }
+    .badge-ver { background: #16a34a; color: #fff; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; }
+    .month-pill { background: #0f172a; color: #94a3b8; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid #334155; }
+    .sync-pill { background: #064e3b; color: #6ee7b7; font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid #047857; }
+    .top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .role-switcher { display: flex; background: #0f172a; padding: 4px; border-radius: 8px; border: 1px solid #334155; gap: 4px; align-items: center; }
+    .role-btn { border: none; background: transparent; color: #94a3b8; padding: 7px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .role-btn.active { background: var(--blue); color: #fff; }
+    .tenant-select { background: #1e293b; color: #fff; border: 1px solid #475569; padding: 6px 10px; border-radius: 6px; font-size: 12.5px; font-weight: 600; }
+
+    .subnav { background: #fff; border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab { padding: 12px 14px; font-size: 13px; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; }
+    .tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+    .container { max-width: 1320px; margin: 20px auto; padding: 0 24px 40px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+    .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+    .kpi-green { border-top: 4px solid var(--green); }
+    .kpi-red { border-top: 4px solid var(--red); }
+    .kpi-blue { border-top: 4px solid var(--blue); }
+    .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; }
+    .kpi-val { font-size: 26px; font-weight: 700; margin: 6px 0 2px; color: var(--navy); }
+    .kpi-sub { font-size: 12.5px; color: var(--muted); }
+
+    .main-grid { display: grid; grid-template-columns: 1.85fr 1fr; gap: 20px; align-items: start; }
+    .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); margin-bottom: 20px; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); gap: 8px; flex-wrap: wrap; }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--navy); }
+
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 11.5px; text-transform: uppercase; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--border); background: #f8fafc; }
+    td { padding: 11px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 13px; }
+    tr:last-child td { border-bottom: none; }
+
+    .room-pill { display: inline-block; background: var(--blue-soft); color: var(--blue-text); font-weight: 600; font-size: 12px; padding: 4px 10px; border-radius: 999px; }
+    .status-pill { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+    .st-paid { background: var(--green-soft); color: var(--green-text); }
+    .st-overdue { background: var(--red-soft); color: var(--red-text); }
+    .st-duesoon { background: var(--amber-soft); color: var(--amber-text); }
+    .st-vacant { background: #e2e8f0; color: #475569; }
+    .st-billsent { background: #e0e7ff; color: #3730a3; }
+
+    .btn { border: 1px solid var(--border); background: #fff; color: var(--text); padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn:hover { background: #f8fafc; }
+    .btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); padding: 9px 14px; font-size: 13px; width: 100%; }
+    .btn-primary:hover { background: var(--blue-hover); }
+    .btn-green { background: var(--green); color: #fff; border-color: var(--green); padding: 9px 14px; font-size: 13px; width: 100%; }
+    .btn-sm-blue { background: var(--blue-soft); color: var(--blue-text); border-color: #bfdbfe; }
+    .btn-sm-green { background: var(--green-soft); color: var(--green-text); border-color: #bbf7d0; }
+    .btn-sm-red { background: var(--red-soft); color: var(--red-text); border-color: #fecaca; }
+
+    .form-group { margin-bottom: 12px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], input[type="password"], select { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--navy); }
+    input[type="range"] { width: 100%; accent-color: var(--blue); }
+
+    .calc-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px 14px; margin: 14px 0; }
+    .calc-line { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; color: #166534; }
+    .calc-total { display: flex; justify-content: space-between; font-size: 15px; font-weight: 700; color: #14532d; border-top: 1px dashed #86efac; padding-top: 8px; margin-top: 6px; }
+
+    .photo-box { border: 1px dashed #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 10px; text-align: center; margin-bottom: 12px; }
+    .photo-box img { max-width: 100%; max-height: 150px; border-radius: 6px; border: 1px solid var(--border); display: block; margin: 6px auto; }
+
+    .toast { position: fixed; bottom: 20px; right: 20px; background: var(--navy); color: #fff; padding: 12px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; box-shadow: 0 10px 15px rgba(0,0,0,0.15); z-index: 99; display: none; border-left: 4px solid var(--green); }
+    .toast.show { display: block; }
+
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: #fff; width: 100%; max-width: 420px; border-radius: 10px; padding: 24px; border-top: 5px solid var(--blue); }
+    .receipt-paper { background: #fff; width: 100%; max-width: 400px; border-radius: 10px; padding: 24px; border-top: 6px solid var(--green); }
+    .receipt-header { text-align: center; border-bottom: 1px dashed #cbd5e1; padding-bottom: 12px; margin-bottom: 14px; }
+    .receipt-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 7px; }
+    .receipt-total { display: flex; justify-content: space-between; font-size: 16px; font-weight: 700; border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
+    .hidden { display: none !important; }
+    @media (max-width: 900px) { .kpi-grid, .main-grid, .settings-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1 id="headerBrandTitle">Apartment &amp; BH POS</h1>
+      <span class="badge-ver">v2.1 Cloud Live</span>
+      <span class="month-pill" id="headerMonthLabel">Dec 2026</span>
+      <span class="sync-pill" id="cloudSyncBadge">● Syncing Firebase...</span>
+    </div>
+    <div class="top-right" id="topRightControls">
+      <button class="btn" style="background:#334155; color:#fff; border-color:#475569;" onclick="openLoginModal()">🔒 Switch User / Logout</button>
+      <div class="role-switcher" id="adminRoleSwitcher">
+        <button id="btnLandlordView" class="role-btn active" onclick="switchRole('landlord')">Landlord Admin</button>
+        <button id="btnTenantView" class="role-btn" onclick="switchRole('tenant')">Preview Tenant:</button>
+        <select id="activeTenantSelect" class="tenant-select" onchange="switchActiveTenant(this.value)"></select>
+      </div>
+    </div>
+  </header>
+
+  <nav class="subnav" id="landlordSubnav">
+    <div class="tabs">
+      <div class="tab active" id="tab-dashboard" onclick="switchTab('dashboard')">Dashboard &amp; POS</div>
+      <div class="tab" id="tab-history" onclick="switchTab('history')">Payments &amp; OR History</div>
+      <div class="tab" id="tab-settings" onclick="switchTab('settings')">⚙️ Settings, Users &amp; Sound</div>
+    </div>
+    <div style="font-size:12px; color:var(--muted);">
+      Admin: <strong id="loggedAdminDisplay">Roberto Morales</strong> • Sound: <strong id="soundStatusBadge">ON (80%)</strong>
+    </div>
+  </nav>
+
+  <main id="landlordView" class="container">
+    <section class="kpi-grid">
+      <div class="kpi-card kpi-green">
+        <div class="kpi-label">Total Collected</div>
+        <div id="kpiCollected" class="kpi-val">₱0</div>
+        <div id="kpiCollectedSub" class="kpi-sub">Settled rooms</div>
+      </div>
+      <div class="kpi-card kpi-red">
+        <div class="kpi-label">Unpaid / Due</div>
+        <div id="kpiUnpaid" class="kpi-val">₱0</div>
+        <div id="kpiUnpaidSub" class="kpi-sub">Pending tenants</div>
+      </div>
+      <div class="kpi-card kpi-blue">
+        <div class="kpi-label">Rooms Occupied</div>
+        <div id="kpiOccupied" class="kpi-val">0 / 0</div>
+        <div id="kpiOccupiedSub" class="kpi-sub">Occupancy Rate</div>
+      </div>
+    </section>
+
+    <section class="main-grid">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Rooms &amp; Tenants Monitoring</div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm-green" onclick="syncFromCloud(true)">↻ Refresh Cloud</button>
+            <button class="btn btn-sm-blue" onclick="switchTab('settings')">+ Edit Rooms &amp; Users</button>
+          </div>
+        </div>
+        <div id="roomsTableContainer" style="overflow-x:auto;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Quick Sub-Meter POS</div>
+          <select id="posRoomSelect" style="width:auto; padding:4px 8px; font-size:12px;" onchange="loadPosForRoom(this.value)"></select>
+        </div>
+
+        <div class="photo-box">
+          <div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:600; color:var(--navy);">
+            <span id="posTenantLabel">Tenant: Maria Santos</span>
+            <span id="posMeterBadge" style="color:var(--blue);">Reading: 1,290 kWh</span>
+          </div>
+          <img id="landlordMeterImg" alt="Sub-Meter Photo" />
+          <div style="font-size:11px; color:var(--muted);">Auto-synced from Tenant Phone</div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group"><label>Previous Reading</label><input type="number" id="prevRead" oninput="recalcPos()" /></div>
+          <div class="form-group"><label>Current Reading</label><input type="number" id="currRead" oninput="recalcPos()" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Rate per kWh (₱)</label><input type="number" id="rateKwh" step="0.10" oninput="recalcPos()" /></div>
+          <div class="form-group"><label>Water / Fixed Fee (₱)</label><input type="number" id="waterFee" oninput="recalcPos()" /></div>
+        </div>
+
+        <div class="calc-box">
+          <div class="calc-line"><span>Base Room Rent:</span><strong id="posRentDisp">₱3,500.00</strong></div>
+          <div class="calc-line"><span>Electric (<span id="kwhUsed">50</span> kWh):</span><strong id="elecCostDisp">₱675.00</strong></div>
+          <div class="calc-line"><span>Water / Fixed Fee:</span><strong id="waterDisp">₱150.00</strong></div>
+          <div class="calc-total"><span>Total Payable:</span><span id="grandTotalDisp">₱4,325.00</span></div>
+        </div>
+
+        <button class="btn btn-primary" onclick="landlordSendBill()">Compute &amp; Send Bill to Tenant</button>
+
+        <div id="landlordPaymentVerifyBox" class="hidden" style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+          <div style="font-size:12.5px; font-weight:700; color:var(--green-text); margin-bottom:6px;">
+            New Payment Receipt Uploaded (<span id="landlordPayMethod">GCash</span>)
+          </div>
+          <div class="photo-box" style="border-color:#86efac; background:#f0fdf4;">
+            <img id="landlordReceiptImg" alt="Payment Receipt" />
+            <div style="font-size:11.5px; color:#166534;">Amount: <strong id="verifyAmtDisp">₱4,325.00</strong></div>
+          </div>
+          <button class="btn btn-green" onclick="landlordConfirmPayment()">Confirm Payment &amp; Issue Receipt</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <main id="sec-history" class="container hidden">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Official Receipts &amp; Payment History</div>
+        <button class="btn btn-sm-red" onclick="clearHistory()">Clear Logs</button>
+      </div>
+      <div id="historyTableContainer" style="overflow-x:auto;"></div>
+    </div>
+  </main>
+
+  <main id="sec-settings" class="container hidden">
+    <div class="settings-grid">
+      <div class="card">
+        <div class="card-header"><div class="card-title">1. Landlord Admin Account &amp; Payment Info</div></div>
+        <div class="form-row">
+          <div class="form-group"><label>Property / POS Name</label><input type="text" id="setPosName" /></div>
+          <div class="form-group"><label>Billing Month</label><input type="text" id="setBillingMonth" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Landlord Full Name</label><input type="text" id="setAdminName" /></div>
+          <div class="form-group"><label>Default kWh Rate (₱)</label><input type="number" step="0.1" id="setDefaultRate" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Landlord Username</label><input type="text" id="setAdminUser" /></div>
+          <div class="form-group"><label>Landlord Password</label><input type="text" id="setAdminPass" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>GCash Number &amp; Name</label><input type="text" id="setGcashInfo" /></div>
+          <div class="form-group"><label>Bank Account Info</label><input type="text" id="setBankInfo" /></div>
+        </div>
+        <button class="btn btn-primary" onclick="saveAdminSettings()">Save Landlord &amp; System Settings</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">2. Notification Sound, Volume &amp; Storage</div></div>
+        <div id="soundControlsWrap" class="form-group"></div>
+        <div style="display:flex; gap:10px; margin-top:12px;">
+          <button class="btn btn-sm-blue" style="flex:1; padding:9px;" onclick="previewSound()">🔊 Test Sound</button>
+          <button class="btn btn-green" style="flex:1;" onclick="saveSoundSettings()">Save Sound</button>
+        </div>
+        <div style="margin-top:16px; padding-top:12px; border-top:1px dashed var(--border); display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:12px; color:var(--muted);">Free up Firebase space (clear old uploaded photos):</span>
+          <button class="btn btn-sm-red" onclick="clearOldPhotos()">Clean Old Photos</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">3. All Rooms &amp; Tenant Accounts (Edit Names, Rates, Usernames &amp; Passwords)</div>
+        <button class="btn btn-sm-blue" onclick="addNewRoom()">+ Add New Room / Tenant</button>
+      </div>
+      <div id="settingsTenantsContainer" style="overflow-x:auto;"></div>
+    </div>
+  </main>
+  <main id="tenantView" class="container hidden">
+    <div style="background:#eff6ff; border:1px solid #bfdbfe; border-left:4px solid var(--blue); color:#1e3a8a; padding:12px 16px; border-radius:8px; margin:0 auto 18px; max-width:1050px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div><strong>Tenant Portal:</strong> Upload your electric sub-meter photo &amp; reading, check your bill, and send payment proof.</div>
+      <span class="room-pill" id="tenantPortalBadge">Room 102 - Maria Santos</span>
+    </div>
+
+    <div class="settings-grid" style="max-width:1050px; margin:0 auto;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Step 1: Submit Electric Sub-Meter Reading</div>
+          <span id="tenantStep1Status" class="status-pill st-duesoon">Ready</span>
+        </div>
+        <div class="form-group">
+          <label>Take / Upload Sub-Meter Photo (Auto-compressed for fast upload)</label>
+          <input type="file" accept="image/*" onchange="handleCompressedPhoto(event, 'meter')" style="font-size:12px;" />
+        </div>
+        <div class="photo-box">
+          <img id="tenantMeterImg" alt="Tenant Meter Preview" />
+          <div style="font-size:11px; color:var(--muted);">Previous Reading: <strong id="tPrevReadDisp">1240</strong> kWh</div>
+        </div>
+        <div class="form-group">
+          <label>Current Meter Number (kWh)</label>
+          <input type="number" id="tenantCurrInput" />
+        </div>
+        <button class="btn btn-primary" onclick="tenantSubmitMeter()">Send Meter Reading to Owner</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Step 2: Statement of Account &amp; Payment</div>
+          <span id="tenantBillStatus" class="status-pill st-vacant">Pending</span>
+        </div>
+        <div class="calc-box" style="margin-top:0;">
+          <div class="calc-line"><span>Monthly Room Rent:</span><strong id="tRent">₱3,500.00</strong></div>
+          <div class="calc-line"><span>Electric Usage (<span id="tKwh">50</span> kWh):</span><strong id="tElec">₱675.00</strong></div>
+          <div class="calc-line"><span>Water &amp; Fixed Fee:</span><strong id="tWater">₱150.00</strong></div>
+          <div class="calc-total"><span>Total Amount Due:</span><span id="tTotal">₱4,325.00</span></div>
+        </div>
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-size:12.5px; margin-bottom:12px;">
+          <strong>Where to Pay:</strong><br>
+          • <strong>GCash:</strong> <span id="tGcashDisp">0917-555-0192 (Roberto M.)</span><br>
+          • <strong>Bank:</strong> <span id="tBankDisp">BPI 3089-1120-44 (Roberto M.)</span>
+        </div>
+        <div class="form-group" id="tenantPayMethodWrap"></div>
+        <div class="form-group">
+          <label>Upload Payment Receipt Screenshot</label>
+          <input type="file" accept="image/*" onchange="handleCompressedPhoto(event, 'receipt')" style="font-size:12px;" />
+        </div>
+        <div class="photo-box">
+          <img id="tenantReceiptImg" alt="Receipt Preview" />
+          <div style="font-size:11px; color:var(--muted);">Receipt Screenshot Preview</div>
+        </div>
+        <button class="btn btn-green" onclick="tenantSubmitReceipt()">Send Payment Receipt</button>
+        <button id="btnTenantViewOR" class="btn btn-primary hidden" style="margin-top:8px;" onclick="openActiveTenantReceipt()">View Official Digital Receipt</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="loginModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="text-align:center; margin-bottom:16px;">
+        <h3 style="font-size:18px; color:var(--navy);" id="loginTitle">System Login</h3>
+        <p style="font-size:12px; color:var(--muted);">Enter your Landlord or Tenant username &amp; password</p>
+      </div>
+      <div class="form-group"><label>Username</label><input type="text" id="loginUserInput" placeholder="Username" /></div>
+      <div class="form-group"><label>Password</label><input type="password" id="loginPassInput" placeholder="Password" /></div>
+      <div id="loginErrorMsg" style="color:var(--red); font-size:12px; font-weight:600; margin-bottom:10px;" class="hidden">Invalid username or password!</div>
+      <button class="btn btn-primary" onclick="attemptLogin()">Login</button>
+    </div>
+  </div>
+
+  <div id="receiptModal" class="modal-backdrop" onclick="if(event.target===this) closeReceiptModal()">
+    <div class="receipt-paper">
+      <div class="receipt-header">
+        <div style="font-size:11px; font-weight:700; color:var(--green); letter-spacing:1px;">OFFICIAL DIGITAL RECEIPT</div>
+        <h3 style="font-size:17px; color:var(--navy); margin:2px 0;" id="orBrandName">Apartment &amp; BH POS</h3>
+        <div style="font-size:11.5px; color:var(--muted);" id="orMeta">OR #2026-1208</div>
+      </div>
+      <div class="receipt-row"><span>Tenant:</span><strong id="orTenant">Maria Santos</strong></div>
+      <div class="receipt-row"><span>Unit:</span><strong id="orRoom">Room 102</strong></div>
+      <div class="receipt-row"><span>Method:</span><strong id="orMethod">GCash</strong></div>
+      <hr style="border:none; border-top:1px dashed #cbd5e1; margin:10px 0;" />
+      <div class="receipt-row"><span>Monthly Rent:</span><span id="orRent">₱3,500.00</span></div>
+      <div class="receipt-row"><span>Electric Sub-Meter:</span><span id="orElec">₱675.00</span></div>
+      <div class="receipt-row"><span>Water / Fixed Fee:</span><span id="orWater">₱150.00</span></div>
+      <div class="receipt-total"><span>TOTAL PAID</span><span style="color:var(--green);" id="orTotal">₱4,325.00</span></div>
+      <button class="btn btn-primary" style="margin-top:14px;" onclick="closeReceiptModal()">Close Receipt</button>
+    </div>
+  </div>
+
+  <div id="toastBox" class="toast">Notification</div>
+
+  <script>
+    const FIREBASE_DB_URL = "https://apartment-bh-pos-default-rtdb.asia-southeast1.firebasedatabase.app/posData.json";
+    const DEFAULT_METER_IMG = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="110"><rect width="320" height="110" rx="8" fill="#1e293b"/><text x="160" y="45" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="11" font-weight="bold">SUB-METER PHOTO PLACEHOLDER</text><text x="160" y="72" text-anchor="middle" fill="#4ade80" font-family="monospace" font-size="18" font-weight="bold">Waiting for Upload</text></svg>');
+    const DEFAULT_RECEIPT_IMG = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="110"><rect width="320" height="110" rx="8" fill="#eff6ff"/><text x="160" y="48" text-anchor="middle" fill="#2563eb" font-family="sans-serif" font-size="12" font-weight="bold">PAYMENT RECEIPT PLACEHOLDER</text><text x="160" y="72" text-anchor="middle" fill="#64748b" font-family="sans-serif" font-size="11">Upload GCash / Bank Screenshot</text></svg>');
+
+    const defaultData = {
+      lastUpdated: Date.now(),
+      settings: {
+        posName: "Apartment & BH POS", billingMonth: "Dec 2026", adminName: "Roberto Morales",
+        adminUser: "admin", adminPass: "admin123", defaultRate: 13.50,
+        gcashInfo: "0917-555-0192 (Roberto M.)", bankInfo: "BPI 3089-1120-44 (Roberto M.)",
+        soundEnabled: true, soundTone: "chime", soundVolume: 80
+      },
+      rooms: [
+        { id: 1, roomName: "Room 101 - Studio", tenantName: "Juan Dela Cruz", username: "juan101", password: "123", rent: 3500, prevRead: 1100, currRead: 1140, rate: 13.50, water: 150, status: "Paid", payMethod: "GCash", receiptUploaded: false, meterImg: DEFAULT_METER_IMG, receiptImg: DEFAULT_RECEIPT_IMG },
+        { id: 2, roomName: "Room 102 - Studio", tenantName: "Maria Santos", username: "maria102", password: "123", rent: 3500, prevRead: 1240, currRead: 1290, rate: 13.50, water: 150, status: "Due Soon", payMethod: "GCash", receiptUploaded: false, meterImg: DEFAULT_METER_IMG, receiptImg: DEFAULT_RECEIPT_IMG },
+        { id: 3, roomName: "Room 103 - Bedspace A", tenantName: "Carlo Reyes", username: "carlo103", password: "123", rent: 1800, prevRead: 800, currRead: 815, rate: 13.50, water: 100, status: "Overdue", payMethod: "GCash", receiptUploaded: false, meterImg: DEFAULT_METER_IMG, receiptImg: DEFAULT_RECEIPT_IMG },
+        { id: 4, roomName: "Room 104 - Bedspace B", tenantName: "Alyssa Gomez", username: "alyssa104", password: "123", rent: 1800, prevRead: 910, currRead: 925, rate: 13.50, water: 100, status: "Paid", payMethod: "Bank Transfer", receiptUploaded: false, meterImg: DEFAULT_METER_IMG, receiptImg: DEFAULT_RECEIPT_IMG },
+        { id: 5, roomName: "Room 105 - Studio", tenantName: "", username: "room105", password: "123", rent: 3500, prevRead: 500, currRead: 500, rate: 13.50, water: 150, status: "Vacant", payMethod: "GCash", receiptUploaded: false, meterImg: DEFAULT_METER_IMG, receiptImg: DEFAULT_RECEIPT_IMG }
+      ],
+      history: [
+        { orNo: "OR-2026-1201", date: "Dec 25, 2026", roomName: "Room 101 - Studio", tenantName: "Juan Dela Cruz", method: "GCash", rent: 3500, elec: 540, water: 150, total: 4190 }
+      ]
+    };
+
+    let appData = JSON.parse(JSON.stringify(defaultData));
+    let selectedPosRoomId = 2, activeTenantRoomId = 2, lastKnownTimestamp = 0;
+    const isTenantLink = new URLSearchParams(window.location.search).get('role') === 'tenant';
+
+    function buildDynamicControls() {
+      const sw = document.getElementById('soundControlsWrap');
+      sw.innerHTML = '<label>Notification Alerts</label>';
+      const sEn = document.createElement('select'); sEn.id = 'setSoundEnabled'; sEn.onchange = previewSound;
+      const oEn1 = document.createElement('option'); oEn1.value = 'true'; oEn1.textContent = 'Enabled (Chime on updates)';
+      const oEn2 = document.createElement('option'); oEn2.value = 'false'; oEn2.textContent = 'Muted';
+      sEn.append(oEn1, oEn2);
+
+      const lblT = document.createElement('label'); lblT.textContent = 'Alert Tone'; lblT.style.marginTop = '8px';
+      const sTn = document.createElement('select'); sTn.id = 'setSoundTone'; sTn.onchange = previewSound;
+      const oTn1 = document.createElement('option'); oTn1.value = 'chime'; oTn1.textContent = 'Modern POS Chime';
+      const oTn2 = document.createElement('option'); oTn2.value = 'bell'; oTn2.textContent = 'Cash Register Bell';
+      const oTn3 = document.createElement('option'); oTn3.value = 'soft'; oTn3.textContent = 'Soft Digital Ping';
+      sTn.append(oTn1, oTn2, oTn3);
+
+      const lblV = document.createElement('label'); lblV.textContent = 'Volume: '; lblV.style.marginTop = '8px';
+      const spV = document.createElement('strong'); spV.id = 'volPercentDisp'; spV.textContent = '80%';
+      lblV.appendChild(spV);
+
+      const rng = document.createElement('input'); rng.type = 'range'; rng.id = 'setSoundVolume'; rng.min = 0; rng.max = 100; rng.value = 80;
+      rng.oninput = () => document.getElementById('volPercentDisp').textContent = rng.value + '%';
+      rng.onchange = previewSound;
+      sw.append(sEn, lblT, sTn, lblV, rng);
+
+      const pw = document.getElementById('tenantPayMethodWrap');
+      const lblP = document.createElement('label'); lblP.textContent = 'Select Payment Method';
+      const selP = document.createElement('select'); selP.id = 'tenantPayMethod';
+      const oP1 = document.createElement('option'); oP1.value = 'GCash'; oP1.textContent = 'GCash';
+      const oP2 = document.createElement('option'); oP2.value = 'Bank Transfer'; oP2.textContent = 'Bank Transfer';
+      const oP3 = document.createElement('option'); oP3.value = 'Cash'; oP3.textContent = 'Cash';
+      selP.append(oP1, oP2, oP3);
+      pw.append(lblP, selP);
+    }
+
+    async function pushToCloud() {
+      const badge = document.getElementById('cloudSyncBadge');
+      badge.textContent = '↻ Saving to Cloud...';
+      appData.lastUpdated = Date.now();
+      lastKnownTimestamp = appData.lastUpdated;
+      try {
+        await fetch(FIREBASE_DB_URL, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(appData) });
+        badge.textContent = '● Live Synced';
+      } catch (e) { badge.textContent = '⚠ Offline Mode'; }
+    }
+
+    async function syncFromCloud(manual = false) {
+      const badge = document.getElementById('cloudSyncBadge');
+      try {
+        const res = await fetch(FIREBASE_DB_URL);
+        const cloudData = await res.json();
+        if (!cloudData) { await pushToCloud(); return; }
+        if (cloudData.lastUpdated && cloudData.lastUpdated !== lastKnownTimestamp) {
+          const isNewUpdate = lastKnownTimestamp !== 0;
+          appData = cloudData;
+          if (!Array.isArray(appData.history)) appData.history = [];
+          lastKnownTimestamp = cloudData.lastUpdated;
+          renderAll();
+          if (isNewUpdate) showToast('New update synced from Cloud!');
+        }
+        badge.textContent = '● Live Synced';
+        if (manual) showToast('Cloud data up to date!');
+      } catch (e) { badge.textContent = '⚠ Connection Error'; }
+    }
+
+    function saveState() { renderAll(); pushToCloud(); }
+
+    function handleCompressedPhoto(e, type) {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 550;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.65);
+          const r = appData.rooms.find(x => x.id === activeTenantRoomId);
+          if (!r) return;
+          if (type === 'meter') r.meterImg = compressedDataUrl;
+          else r.receiptImg = compressedDataUrl;
+          saveState();
+          showToast('Photo compressed & uploaded!');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function playNotificationSound() {
+      if (!appData.settings.soundEnabled || appData.settings.soundVolume <= 0) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const vol = (appData.settings.soundVolume / 100) * 0.4;
+        const tone = appData.settings.soundTone;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator(); const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.type = tone === 'bell' ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(tone === 'bell' ? 1046.5 : 587.33, now);
+        if (tone === 'chime') osc.frequency.setValueAtTime(880, now + 0.12);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.start(now); osc.stop(now + 0.45);
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      playNotificationSound();
+      const t = document.getElementById('toastBox'); t.textContent = msg; t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3200);
+    }
+
+    function calcRoomBill(r) {
+      const kwh = Math.max(0, (Number(r.currRead) || 0) - (Number(r.prevRead) || 0));
+      const elec = kwh * (Number(r.rate) || 0);
+      const total = (Number(r.rent) || 0) + elec + (Number(r.water) || 0);
+      return { kwh, elec, total };
+    }
+
+    function renderAll() {
+      const s = appData.settings;
+      document.getElementById('headerBrandTitle').textContent = s.posName;
+      document.getElementById('headerMonthLabel').textContent = s.billingMonth;
+      document.getElementById('loggedAdminDisplay').textContent = s.adminName + ' (' + s.adminUser + ')';
+      document.getElementById('soundStatusBadge').textContent = s.soundEnabled ? ('ON (' + s.soundVolume + '%)') : 'MUTED';
+
+      document.getElementById('setPosName').value = s.posName;
+      document.getElementById('setBillingMonth').value = s.billingMonth;
+      document.getElementById('setAdminName').value = s.adminName;
+      document.getElementById('setAdminUser').value = s.adminUser;
+      document.getElementById('setAdminPass').value = s.adminPass;
+      document.getElementById('setDefaultRate').value = s.defaultRate;
+      document.getElementById('setGcashInfo').value = s.gcashInfo;
+      document.getElementById('setBankInfo').value = s.bankInfo;
+      document.getElementById('setSoundEnabled').value = String(s.soundEnabled);
+      document.getElementById('setSoundTone').value = s.soundTone;
+      document.getElementById('setSoundVolume').value = s.soundVolume;
+      document.getElementById('volPercentDisp').textContent = s.soundVolume + '%';
+
+      let collected = 0, unpaid = 0, occupied = 0, paidCount = 0, pendingCount = 0;
+      const rWrap = document.getElementById('roomsTableContainer'); rWrap.innerHTML = '';
+      const rTbl = document.createElement('table');
+      const rHead = document.createElement('thead'); const rHtr = document.createElement('tr');
+      const rCols = ['Room', 'Tenant & Login', 'Status', 'Total Bill', 'Actions'];
+      rCols.forEach(h => { const th = document.createElement('th'); th.textContent = h; rHtr.appendChild(th); });
+      rHead.appendChild(rHtr); rTbl.appendChild(rHead);
+      const rBody = document.createElement('tbody');
+
+      const sWrap = document.getElementById('settingsTenantsContainer'); sWrap.innerHTML = '';
+      const sTbl = document.createElement('table');
+      const sHead = document.createElement('thead'); const sHtr = document.createElement('tr');
+      const sCols = ['Room Name', 'Tenant Name', 'Username', 'Password', 'Rent (₱)', 'Water (₱)', 'Status', 'Actions'];
+      sCols.forEach(h => { const th = document.createElement('th'); th.textContent = h; sHtr.appendChild(th); });
+      sHead.appendChild(sHtr); sTbl.appendChild(sHead);
+      const sBody = document.createElement('tbody');
+
+      const posSel = document.getElementById('posRoomSelect'); posSel.innerHTML = '';
+      const tenSel = document.getElementById('activeTenantSelect'); tenSel.innerHTML = '';
+
+      appData.rooms.forEach(r => {
+        const bill = calcRoomBill(r);
+        if (r.status !== 'Vacant') occupied++;
+        if (r.status === 'Paid') { collected += bill.total; paidCount++; }
+        else if (r.status !== 'Vacant') { unpaid += bill.total; pendingCount++; }
+
+        if (r.status !== 'Vacant') {
+          const o1 = document.createElement('option'); o1.value = r.id; o1.textContent = r.roomName + ' (' + r.tenantName + ')';
+          if (r.id === selectedPosRoomId) o1.selected = true; posSel.appendChild(o1);
+          const o2 = document.createElement('option'); o2.value = r.id; o2.textContent = r.roomName + ' - ' + r.tenantName;
+          if (r.id === activeTenantRoomId) o2.selected = true; tenSel.appendChild(o2);
+        }
+
+        const tr = document.createElement('tr');
+        const td1 = document.createElement('td'); const sp1 = document.createElement('span'); sp1.className = 'room-pill'; sp1.textContent = r.roomName; td1.appendChild(sp1);
+        const td2 = document.createElement('td');
+        const bName = document.createElement('strong'); bName.textContent = r.tenantName || 'Vacant';
+        const subU = document.createElement('div'); subU.style.fontSize = '11px'; subU.style.color = 'var(--muted)'; subU.textContent = 'User: ' + r.username;
+        td2.append(bName, subU);
+
+        const td3 = document.createElement('td'); const sp3 = document.createElement('span');
+        let badgeCls = 'st-duesoon';
+        if (r.status === 'Paid') badgeCls = 'st-paid';
+        else if (r.status === 'Overdue') badgeCls = 'st-overdue';
+        else if (r.status === 'Vacant') badgeCls = 'st-vacant';
+        else if (r.status === 'Bill Sent') badgeCls = 'st-billsent';
+        sp3.className = 'status-pill ' + badgeCls;
+        sp3.textContent = r.status + (r.receiptUploaded && r.status !== 'Paid' ? ' (Receipt!)' : '');
+        td3.appendChild(sp3);
+
+        const td4 = document.createElement('td');
+        const bTot = document.createElement('strong');
+        bTot.textContent = '₱' + bill.total.toLocaleString('en-PH', {minimumFractionDigits:2});
+        const subB = document.createElement('div');
+        subB.style.fontSize = '11px'; subB.style.color = 'var(--muted)';
+        subB.textContent = 'Rent ₱' + r.rent + ' + Elec ₱' + bill.elec;
+        td4.append(bTot, subB);
+
+        const td5 = document.createElement('td');
+        const bPos = document.createElement('button');
+        bPos.className = 'btn btn-sm-blue';
+        bPos.textContent = r.status === 'Vacant' ? 'Assign' : 'POS';
+        bPos.onclick = () => {
+          if (r.status === 'Vacant') switchTab('settings');
+          else loadPosForRoom(r.id);
+        };
+        td5.appendChild(bPos);
+
+        if (r.status !== 'Vacant') {
+          const bOr = document.createElement('button');
+          bOr.className = 'btn btn-sm-green'; bOr.textContent = 'OR'; bOr.style.marginLeft = '4px';
+          bOr.onclick = () => openRoomReceipt(r.id);
+          td5.appendChild(bOr);
+        }
+        tr.append(td1, td2, td3, td4, td5);
+        rBody.appendChild(tr);
+
+        const str = document.createElement('tr');
+        const fList = [
+          { id: 'editRoom_' + r.id, val: r.roomName, type: 'text' },
+          { id: 'editTen_' + r.id, val: r.tenantName, type: 'text' },
+          { id: 'editUser_' + r.id, val: r.username, type: 'text' },
+          { id: 'editPass_' + r.id, val: r.password, type: 'text' },
+          { id: 'editRent_' + r.id, val: r.rent, type: 'number' },
+          { id: 'editWater_' + r.id, val: r.water, type: 'number' }
+        ];
+        fList.forEach(f => {
+          const td = document.createElement('td');
+          const inp = document.createElement('input');
+          inp.type = f.type; inp.id = f.id; inp.value = f.val;
+          td.appendChild(inp); str.appendChild(td);
+        });
+
+        const tdSt = document.createElement('td');
+        const selSt = document.createElement('select'); selSt.id = 'editStat_' + r.id;
+        const stOpts = ['Paid', 'Due Soon', 'Bill Sent', 'Overdue', 'Vacant'];
+        stOpts.forEach(stVal => {
+          const opt = document.createElement('option'); opt.value = stVal; opt.textContent = stVal;
+          if (r.status === stVal) opt.selected = true;
+          selSt.appendChild(opt);
+        });
+        tdSt.appendChild(selSt); str.appendChild(tdSt);
+
+        const tdAct = document.createElement('td'); tdAct.style.whiteSpace = 'nowrap';
+        const sBtn = document.createElement('button'); sBtn.className = 'btn btn-sm-green'; sBtn.textContent = 'Save'; sBtn.onclick = () => saveRoomRow(r.id);
+        const dBtn = document.createElement('button'); dBtn.className = 'btn btn-sm-red'; dBtn.textContent = 'Del'; dBtn.style.marginLeft = '4px'; dBtn.onclick = () => deleteRoomRow(r.id);
+        tdAct.append(sBtn, dBtn); str.appendChild(tdAct);
+        sBody.appendChild(str);
+      });
+
+      rTbl.appendChild(rBody); rWrap.appendChild(rTbl);
+      sTbl.appendChild(sBody); sWrap.appendChild(sTbl);
+
+      document.getElementById('kpiCollected').textContent = '₱' + collected.toLocaleString('en-PH');
+      document.getElementById('kpiCollectedSub').textContent = 'This Month (' + paidCount + ' rooms settled)';
+      document.getElementById('kpiUnpaid').textContent = '₱' + unpaid.toLocaleString('en-PH');
+      document.getElementById('kpiUnpaidSub').textContent = 'Pending tenants (' + pendingCount + ' rooms)';
+      document.getElementById('kpiOccupied').textContent = occupied + ' / ' + appData.rooms.length + ' Rooms';
+      document.getElementById('kpiOccupiedSub').textContent = Math.round((occupied / Math.max(1, appData.rooms.length)) * 100) + '% Occupancy Rate';
+
+      const hWrap = document.getElementById('historyTableContainer'); hWrap.innerHTML = '';
+      const hTbl = document.createElement('table'); const hBody = document.createElement('tbody');
+      appData.history.forEach((h, idx) => {
+        const tr = document.createElement('tr');
+        const hVals = [h.orNo, h.date, h.roomName + ' - ' + h.tenantName, h.method, '₱' + Number(h.total).toLocaleString('en-PH', {minimumFractionDigits:2})];
+        hVals.forEach(val => { const td = document.createElement('td'); td.textContent = val; tr.appendChild(td); });
+        const tdB = document.createElement('td'); const vb = document.createElement('button');
+        vb.className = 'btn btn-sm-green'; vb.textContent = 'View OR'; vb.onclick = () => viewHistoryReceipt(idx);
+        tdB.appendChild(vb); tr.appendChild(tdB); hBody.appendChild(tr);
+      });
+      hTbl.appendChild(hBody); hWrap.appendChild(hTbl);
+
+      loadPosForRoom(selectedPosRoomId);
+      renderTenantPortal();
+    }
+
+    function loadPosForRoom(roomId) {
+      selectedPosRoomId = Number(roomId);
+      const r = appData.rooms.find(x => x.id === selectedPosRoomId) || appData.rooms[0]; if (!r) return;
+      document.getElementById('posTenantLabel').textContent = 'Tenant: ' + (r.tenantName || 'Vacant');
+      document.getElementById('posMeterBadge').textContent = 'Reading: ' + Number(r.currRead).toLocaleString() + ' kWh';
+      document.getElementById('landlordMeterImg').src = r.meterImg || DEFAULT_METER_IMG;
+      document.getElementById('prevRead').value = r.prevRead;
+      document.getElementById('currRead').value = r.currRead;
+      document.getElementById('rateKwh').value = r.rate;
+      document.getElementById('waterFee').value = r.water;
+      document.getElementById('posRentDisp').textContent = '₱' + Number(r.rent).toLocaleString('en-PH', {minimumFractionDigits:2});
+
+      const verifyBox = document.getElementById('landlordPaymentVerifyBox');
+      if (r.receiptUploaded && r.status !== 'Paid') {
+        verifyBox.classList.remove('hidden');
+        document.getElementById('landlordPayMethod').textContent = r.payMethod;
+        document.getElementById('landlordReceiptImg').src = r.receiptImg || DEFAULT_RECEIPT_IMG;
+        const b = calcRoomBill(r);
+        document.getElementById('verifyAmtDisp').textContent = '₱' + b.total.toLocaleString('en-PH', {minimumFractionDigits:2});
+      } else { verifyBox.classList.add('hidden'); }
+      recalcPos();
+    }
+
+    function recalcPos() {
+      const r = appData.rooms.find(x => x.id === selectedPosRoomId); if (!r) return;
+      const prev = parseFloat(document.getElementById('prevRead').value) || 0;
+      const curr = parseFloat(document.getElementById('currRead').value) || 0;
+      const rate = parseFloat(document.getElementById('rateKwh').value) || 0;
+      const water = parseFloat(document.getElementById('waterFee').value) || 0;
+      const used = Math.max(0, curr - prev); const elec = used * rate; const total = Number(r.rent) + elec + water;
+      document.getElementById('kwhUsed').textContent = used;
+      document.getElementById('elecCostDisp').textContent = '₱' + elec.toLocaleString('en-PH', {minimumFractionDigits:2});
+      document.getElementById('waterDisp').textContent = '₱' + water.toLocaleString('en-PH', {minimumFractionDigits:2});
+      document.getElementById('grandTotalDisp').textContent = '₱' + total.toLocaleString('en-PH', {minimumFractionDigits:2});
+    }
+
+    function landlordSendBill() {
+      const r = appData.rooms.find(x => x.id === selectedPosRoomId); if (!r) return;
+      r.prevRead = parseFloat(document.getElementById('prevRead').value) || 0;
+      r.currRead = parseFloat(document.getElementById('currRead').value) || 0;
+      r.rate = parseFloat(document.getElementById('rateKwh').value) || 0;
+      r.water = parseFloat(document.getElementById('waterFee').value) || 0;
+      r.status = 'Bill Sent'; saveState();
+      showToast('Bill sent to ' + r.tenantName + '!');
+    }
+
+    function landlordConfirmPayment() {
+      const r = appData.rooms.find(x => x.id === selectedPosRoomId); if (!r) return;
+      const b = calcRoomBill(r); r.status = 'Paid'; r.receiptUploaded = false;
+      appData.history.unshift({
+        orNo: 'OR-2026-' + Math.floor(1000 + Math.random() * 9000),
+        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        roomName: r.roomName, tenantName: r.tenantName, method: r.payMethod,
+        rent: r.rent, elec: b.elec, water: r.water, total: b.total
+      });
+      saveState(); showToast('Payment confirmed & OR issued!'); openRoomReceipt(r.id);
+    }
+
+    function switchActiveTenant(id) { activeTenantRoomId = Number(id); switchRole('tenant'); renderTenantPortal(); }
+
+    function renderTenantPortal() {
+      const r = appData.rooms.find(x => x.id === activeTenantRoomId) || appData.rooms[0]; if (!r) return;
+      const b = calcRoomBill(r);
+      document.getElementById('tenantPortalBadge').textContent = r.roomName + ' - ' + r.tenantName;
+      document.getElementById('tenantMeterImg').src = r.meterImg || DEFAULT_METER_IMG;
+      document.getElementById('tPrevReadDisp').textContent = r.prevRead;
+      document.getElementById('tenantCurrInput').value = r.currRead;
+      document.getElementById('tRent').textContent = '₱' + Number(r.rent).toLocaleString('en-PH', {minimumFractionDigits:2});
+      document.getElementById('tKwh').textContent = b.kwh;
+      document.getElementById('tElec').textContent = '₱' + b.elec.toLocaleString('en-PH', {minimumFractionDigits:2});
+      document.getElementById('tWater').textContent = '₱' + Number(r.water).toLocaleString('en-PH', {minimumFractionDigits:2});
+      document.getElementById('tTotal').textContent = '₱' + b.total.toLocaleString('en-PH', {minimumFractionDigits:2});
+      document.getElementById('tGcashDisp').textContent = appData.settings.gcashInfo;
+      document.getElementById('tBankDisp').textContent = appData.settings.bankInfo;
+      document.getElementById('tenantReceiptImg').src = r.receiptImg || DEFAULT_RECEIPT_IMG;
+      const st = document.getElementById('tenantBillStatus');
+      st.textContent = r.status;
+      st.className = 'status-pill ' + (r.status === 'Paid' ? 'st-paid' : 'st-duesoon');
+      document.getElementById('btnTenantViewOR').classList.toggle('hidden', r.status !== 'Paid');
+    }
+
+    function tenantSubmitMeter() {
+      const r = appData.rooms.find(x => x.id === activeTenantRoomId);
+      if (!r) return;
+      r.currRead = parseFloat(document.getElementById('tenantCurrInput').value) || r.currRead;
+      selectedPosRoomId = r.id;
+      saveState();
+      showToast('Meter reading (' + r.currRead + ' kWh) sent to Landlord!');
+    }
+
+    function tenantSubmitReceipt() {
+      const r = appData.rooms.find(x => x.id === activeTenantRoomId);
+      if (!r) return;
+      const sel = document.getElementById('tenantPayMethod');
+      r.payMethod = sel ? sel.value : 'GCash';
+      r.receiptUploaded = true;
+      selectedPosRoomId = r.id;
+      saveState();
+      showToast(r.payMethod + ' receipt sent to Landlord!');
+    }
+
+    function saveAdminSettings() {
+      const s = appData.settings;
+      s.posName = document.getElementById('setPosName').value.trim() || s.posName;
+      s.billingMonth = document.getElementById('setBillingMonth').value.trim() || s.billingMonth;
+      s.adminName = document.getElementById('setAdminName').value.trim() || s.adminName;
+      s.adminUser = document.getElementById('setAdminUser').value.trim() || s.adminUser;
+      s.adminPass = document.getElementById('setAdminPass').value.trim() || s.adminPass;
+      s.defaultRate = parseFloat(document.getElementById('setDefaultRate').value) || 13.50;
+      s.gcashInfo = document.getElementById('setGcashInfo').value.trim();
+      s.bankInfo = document.getElementById('setBankInfo').value.trim();
+      saveState();
+      showToast('Settings saved to Cloud!');
+    }
+
+    function saveSoundSettings() {
+      const s = appData.settings;
+      s.soundEnabled = document.getElementById('setSoundEnabled').value === 'true';
+      s.soundTone = document.getElementById('setSoundTone').value;
+      s.soundVolume = Number(document.getElementById('setSoundVolume').value);
+      pushToCloud();
+      document.getElementById('soundStatusBadge').textContent = s.soundEnabled ? ('ON (' + s.soundVolume + '%)') : 'MUTED';
+      showToast('Sound settings saved!');
+    }
+
+    function previewSound() {
+      appData.settings.soundEnabled = document.getElementById('setSoundEnabled').value === 'true';
+      appData.settings.soundTone = document.getElementById('setSoundTone').value;
+      appData.settings.soundVolume = Number(document.getElementById('setSoundVolume').value);
+      playNotificationSound();
+    }
+
+    function syncAllRoomInputs() {
+      appData.rooms.forEach(r => {
+        const rm = document.getElementById('editRoom_' + r.id);
+        if (!rm) return;
+        r.roomName = rm.value;
+        r.tenantName = document.getElementById('editTen_' + r.id).value;
+        r.username = document.getElementById('editUser_' + r.id).value;
+        r.password = document.getElementById('editPass_' + r.id).value;
+        r.rent = parseFloat(document.getElementById('editRent_' + r.id).value) || 0;
+        r.water = parseFloat(document.getElementById('editWater_' + r.id).value) || 0;
+        r.status = document.getElementById('editStat_' + r.id).value;
+      });
+    }
+
+    function saveRoomRow(id) { syncAllRoomInputs(); saveState(); showToast('Room & tenant updated on Cloud!'); }
+
+    function addNewRoom() {
+      syncAllRoomInputs();
+      const num = 100 + appData.rooms.length + 1;
+      appData.rooms.push({
+        id: Date.now(), roomName: 'Room ' + num + ' - Studio', tenantName: 'New Tenant',
+        username: 'tenant' + num, password: '123', rent: 3500, prevRead: 0, currRead: 0,
+        rate: appData.settings.defaultRate, water: 150, status: 'Due Soon', payMethod: 'GCash',
+        receiptUploaded: false, meterImg: DEFAULT_METER_IMG, receiptImg: DEFAULT_RECEIPT_IMG
+      });
+      saveState();
+      showToast('New room added!');
+    }
+
+    function deleteRoomRow(id) {
+      if (appData.rooms.length <= 1) return alert('At least 1 room must remain.');
+      syncAllRoomInputs();
+      appData.rooms = appData.rooms.filter(x => x.id !== id);
+      saveState();
+      showToast('Room removed.');
+    }
+
+    function clearOldPhotos() {
+      appData.rooms.forEach(r => { r.meterImg = DEFAULT_METER_IMG; r.receiptImg = DEFAULT_RECEIPT_IMG; });
+      saveState();
+      showToast('Old photos cleaned to save Firebase space!');
+    }
+
+    function clearHistory() { appData.history = []; saveState(); showToast('History cleared.'); }
+
+    function switchRole(role) {
+      const isL = role === 'landlord';
+      document.getElementById('landlordView').classList.toggle('hidden', !isL);
+      document.getElementById('landlordSubnav').classList.toggle('hidden', !isL);
+      document.getElementById('sec-history').classList.add('hidden');
+      document.getElementById('sec-settings').classList.add('hidden');
+      document.getElementById('tenantView').classList.toggle('hidden', isL);
+      document.getElementById('btnLandlordView').classList.toggle('active', isL);
+      document.getElementById('btnTenantView').classList.toggle('active', !isL);
+      if (isL) {
+        document.getElementById('tab-dashboard').classList.add('active');
+        document.getElementById('tab-history').classList.remove('active');
+        document.getElementById('tab-settings').classList.remove('active');
+      }
+    }
+
+    function switchTab(tabName) {
+      document.getElementById('tab-dashboard').classList.toggle('active', tabName === 'dashboard');
+      document.getElementById('tab-history').classList.toggle('active', tabName === 'history');
+      document.getElementById('tab-settings').classList.toggle('active', tabName === 'settings');
+      document.getElementById('landlordView').classList.toggle('hidden', tabName !== 'dashboard');
+      document.getElementById('sec-history').classList.toggle('hidden', tabName !== 'history');
+      document.getElementById('sec-settings').classList.toggle('hidden', tabName !== 'settings');
+    }
+
+    function openLoginModal() {
+      document.getElementById('loginErrorMsg').classList.add('hidden');
+      document.getElementById('loginUserInput').value = '';
+      document.getElementById('loginPassInput').value = '';
+      document.getElementById('loginModal').classList.add('open');
+    }
+
+    function closeLoginModal() { document.getElementById('loginModal').classList.remove('open'); }
+
+    function attemptLogin() {
+      const u = document.getElementById('loginUserInput').value.trim();
+      const p = document.getElementById('loginPassInput').value.trim();
+      if (!isTenantLink && u === appData.settings.adminUser && p === appData.settings.adminPass) {
+        closeLoginModal(); switchRole('landlord');
+        showToast('Welcome, ' + appData.settings.adminName + '!');
+        return;
+      }
+      const tenant = appData.rooms.find(r => r.username === u && r.password === p && r.status !== 'Vacant');
+      if (tenant) {
+        closeLoginModal(); activeTenantRoomId = tenant.id; switchRole('tenant'); renderTenantPortal();
+        showToast('Welcome, ' + tenant.tenantName + '!');
+        return;
+      }
+      document.getElementById('loginErrorMsg').classList.remove('hidden');
+    }
+
+    function openRoomReceipt(id) {
+      const r = appData.rooms.find(x => x.id === id);
+      if (!r) return;
+      const b = calcRoomBill(r);
+      fillReceiptModal(r.roomName, r.tenantName, r.payMethod, r.rent, b.elec, r.water, b.total, 'OR-2026-' + (1200 + r.id));
+    }
+
+    function openActiveTenantReceipt() { openRoomReceipt(activeTenantRoomId); }
+
+    function viewHistoryReceipt(idx) {
+      const h = appData.history[idx];
+      if (!h) return;
+      fillReceiptModal(h.roomName, h.tenantName, h.method, h.rent, h.elec, h.water, h.total, h.orNo);
+    }
+
+    function fillReceiptModal(room, tenant, method, rent, elec, water, total, orNo) {
+      document.getElementById('orBrandName').textContent = appData.settings.posName;
+      document.getElementById('orMeta').textContent = orNo + ' • ' + appData.settings.billingMonth;
+      document.getElementById('orRoom').textContent = room;
+      document.getElementById('orTenant').textContent = tenant;
+      document.getElementById('orMethod').textContent = method;
+      document.getElementById('orRent').textContent = '₱' + Number(rent).toLocaleString('en-PH', {minimumFractionDigits:2});
+      document.getElementById('orElec').textContent = '₱' + Number(elec).toLocaleString('en-PH', {minimumFractionDigits:2});
+      document.getElementById('orWater').textContent = '₱' + Number(water).toLocaleString('en-PH', {minimumFractionDigits:2});
+      document.getElementById('orTotal').textContent = '₱' + Number(total).toLocaleString('en-PH', {minimumFractionDigits:2});
+      document.getElementById('receiptModal').classList.add('open');
+    }
+
+    function closeReceiptModal() { document.getElementById('receiptModal').classList.remove('open'); }
+
+    buildDynamicControls();
+    if (isTenantLink) {
+      document.getElementById('adminRoleSwitcher').classList.add('hidden');
+      document.getElementById('loginTitle').textContent = 'Tenant Portal Login';
+      switchRole('tenant');
+      openLoginModal();
+    }
+    renderAll();
+    syncFromCloud();
+    setInterval(() => syncFromCloud(false), 6000);
+  </script>
+</body>
+</html>
