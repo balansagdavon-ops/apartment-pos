@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apartment & BH POS - Live Interactive Demo</title>
+  <style>
+    :root {
+      --navy: #1e293b; --bg: #f1f5f9; --card: #ffffff; --border: #e2e8f0;
+      --text: #1e293b; --muted: #64748b; --blue: #2563eb; --blue-soft: #eff6ff;
+      --blue-text: #1d4ed8; --green: #16a34a; --green-soft: #dcfce7;
+      --green-text: #15803d; --red: #dc2626; --red-soft: #fee2e2;
+      --red-text: #b91c1c; --amber-soft: #fef3c7; --amber-text: #b45309;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.45; padding-bottom: 85px; }
+
+    .topbar { background: var(--navy); color: #fff; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 17px; font-weight: 800; }
+    .badge-ver { background: #16a34a; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+    .role-switcher { display: flex; background: #0f172a; padding: 4px; border-radius: 8px; border: 1px solid #334155; gap: 4px; }
+    .role-btn { border: none; background: transparent; color: #94a3b8; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .role-btn.active { background: var(--blue); color: #fff; }
+
+    .welcome-bar { background: linear-gradient(90deg, #1d4ed8, #2563eb); color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .btn-watch { background: #fbbf24; color: #0f172a; border: none; padding: 9px 18px; border-radius: 8px; font-weight: 900; font-size: 13px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+    .btn-watch:hover { background: #fde047; }
+
+    .container { max-width: 1200px; margin: 18px auto; padding: 0 18px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+    .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; }
+    .kpi-green { border-top: 4px solid var(--green); }
+    .kpi-red { border-top: 4px solid var(--red); }
+    .kpi-blue { border-top: 4px solid var(--blue); }
+    .kpi-label { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .kpi-val { font-size: 24px; font-weight: 800; margin: 4px 0 2px; color: var(--navy); }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    .main-grid { display: grid; grid-template-columns: 1.75fr 1fr; gap: 18px; align-items: start; }
+    .tenant-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; max-width: 980px; margin: 0 auto; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; transition: box-shadow 0.25s, border-color 0.25s; }
+    .card.highlight { border: 2px solid #2563eb; box-shadow: 0 0 0 4px rgba(37,99,235,0.22); }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .card-title { font-size: 14.5px; font-weight: 700; color: var(--navy); }
+
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 11px; text-transform: uppercase; color: var(--muted); padding: 8px; border-bottom: 1px solid var(--border); background: #f8fafc; }
+    td { padding: 10px 8px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .room-pill { background: var(--blue-soft); color: var(--blue-text); font-weight: 600; font-size: 11.5px; padding: 3px 9px; border-radius: 999px; }
+    .status-pill { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+    .st-paid { background: var(--green-soft); color: var(--green-text); }
+    .st-duesoon { background: var(--amber-soft); color: var(--amber-text); }
+    .st-overdue { background: var(--red-soft); color: var(--red-text); }
+    .st-billsent { background: #e0e7ff; color: #3730a3; }
+
+    .btn-full { border: none; border-radius: 8px; padding: 10px 14px; font-size: 13px; font-weight: 700; color: #fff; width: 100%; }
+    .bg-blue { background: var(--blue); }
+    .bg-green { background: var(--green); }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    label { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; font-weight: 700; color: var(--navy); }
+
+    .calc-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
+    .calc-line { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; color: #166534; }
+    .calc-total { display: flex; justify-content: space-between; font-size: 14.5px; font-weight: 800; color: #14532d; border-top: 1px dashed #86efac; padding-top: 6px; margin-top: 6px; }
+
+    .photo-box { border: 1px dashed #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 8px; text-align: center; margin-bottom: 10px; }
+    .photo-box img { max-width: 100%; max-height: 120px; border-radius: 6px; display: block; margin: 6px auto; }
+
+        .demo-captions { position: sticky; top: 0; background: #0f172a; color: #fff; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #fbbf24; z-index: 90; gap: 12px; flex-wrap: wrap; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+
+    .cap-step { background: #2563eb; color: #fff; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 6px; white-space: nowrap; }
+    .cap-text { font-size: 13.5px; font-weight: 600; color: #f8fafc; flex: 1; }
+    .btn-demo-start { background: #16a34a; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 800; font-size: 12.5px; cursor: pointer; }
+
+    .toast { position: fixed; top: 70px; right: 20px; background: var(--navy); color: #fff; padding: 11px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; border-left: 4px solid var(--green); box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: none; z-index: 95; }
+    .toast.show { display: block; }
+
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.75); align-items: center; justify-content: center; z-index: 80; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .receipt-paper { background: #fff; width: 100%; max-width: 390px; border-radius: 10px; padding: 22px; border-top: 6px solid var(--green); box-shadow: 0 20px 40px rgba(0,0,0,0.3); }
+    .receipt-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+    .receipt-total { display: flex; justify-content: space-between; font-size: 16px; font-weight: 800; border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
+    .hidden { display: none !important; }
+    #demoCursor { position: fixed; top: 50%; left: 50%; font-size: 28px; pointer-events: none; z-index: 9999; transition: top 0.85s cubic-bezier(0.22, 1, 0.36, 1), left 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.15s; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.45)); }
+    #demoCursor.clicking { transform: scale(0.75); }
+    #demoProgressTrack { position: fixed; top: 0; left: 0; right: 0; height: 5px; background: #1e293b; z-index: 9999; }
+    #demoProgressFill { height: 100%; width: 0%; background: linear-gradient(90deg, #fbbf24, #22c55e); transition: width 0.4s linear; }
+
+
+    @media (max-width: 780px) { .kpi-grid, .main-grid, .tenant-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="appRoot"></div>
+  <script>
+    const IMG_METER_OLD = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="100"><rect width="320" height="100" rx="8" fill="#1e293b"/><text x="160" y="36" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="11" font-weight="bold">PREVIOUS SUB-METER PHOTO</text><text x="160" y="66" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="22" font-weight="bold">01290 kWh</text></svg>');
+    const IMG_METER_NEW = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="100"><rect width="320" height="100" rx="8" fill="#064e3b"/><text x="160" y="36" text-anchor="middle" fill="#6ee7b7" font-family="sans-serif" font-size="11" font-weight="bold">NEW PHOTO UPLOADED BY MARIA</text><text x="160" y="66" text-anchor="middle" fill="#4ade80" font-family="monospace" font-size="22" font-weight="bold">01305 kWh</text></svg>');
+    const IMG_GCASH_WAIT = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="100"><rect width="320" height="100" rx="8" fill="#eff6ff"/><text x="160" y="54" text-anchor="middle" fill="#64748b" font-family="sans-serif" font-size="12" font-weight="bold">Waiting for GCash Screenshot...</text></svg>');
+    const IMG_GCASH_PAID = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="100"><rect width="320" height="100" rx="8" fill="#1d4ed8"/><text x="160" y="34" text-anchor="middle" fill="#bfdbfe" font-family="sans-serif" font-size="11" font-weight="bold">GCASH EXPRESS SEND RECEIPT</text><text x="160" y="62" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="18" font-weight="bold">PHP 4,527.50 • SENT</text><text x="160" y="82" text-anchor="middle" fill="#93c5fd" font-family="monospace" font-size="10">Ref No. 9048 2219 7741</text></svg>');
+
+    function el(tag, cls, txt) {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (txt !== undefined) node.textContent = txt;
+      return node;
+    }
+
+    function buildDemoInterface() {
+      const root = document.getElementById('appRoot');
+
+      // Topbar
+      const top = el('header', 'topbar');
+      const brand = el('div', 'brand');
+      brand.append(el('h1', '', 'Apartment & BH POS'), el('span', 'badge-ver', 'LIVE DEMO'));
+      const sw = el('div', 'role-switcher');
+      const bL = el('button', 'role-btn active', 'Landlord Admin'); bL.id = 'tabLandlord'; bL.onclick = () => switchView('landlord');
+      const bT = el('button', 'role-btn', 'Tenant Portal'); bT.id = 'tabTenant'; bT.onclick = () => switchView('tenant');
+      sw.append(bL, bT);
+      top.append(brand, sw);
+
+      // Welcome Banner
+      const wb = el('div', 'welcome-bar');
+      const wTxt = el('div', '', 'Click the button to watch how Landlord & Tenant billing works automatically:');
+      wTxt.style.fontWeight = '700';
+      const wBtn = el('button', 'btn-watch', '▶ WATCH AUTO-DEMO (35s)');
+      wBtn.onclick = startAutoDemo;
+      wb.append(wTxt, wBtn);
+
+      // LANDLORD VIEW
+      const lMain = el('main', 'container'); lMain.id = 'landlordView';
+      const kpiGrid = el('section', 'kpi-grid');
+
+      const k1 = el('div', 'kpi-card kpi-green');
+      const k1v = el('div', 'kpi-val', '₱6,292.50'); k1v.id = 'kpiCollected';
+      const k1s = el('div', 'kpi-sub', 'This Month (2 rooms settled)'); k1s.id = 'kpiCollectedSub';
+      k1.append(el('div', 'kpi-label', 'Total Collected'), k1v, k1s);
+
+      const k2 = el('div', 'kpi-card kpi-red');
+      const k2v = el('div', 'kpi-val', '₱6,427.50'); k2v.id = 'kpiUnpaid';
+      const k2s = el('div', 'kpi-sub', 'Pending tenants (2 rooms)'); k2s.id = 'kpiUnpaidSub';
+      k2.append(el('div', 'kpi-label', 'Unpaid / Due'), k2v, k2s);
+
+      const k3 = el('div', 'kpi-card kpi-blue');
+      k3.append(el('div', 'kpi-label', 'Rooms Occupied'), el('div', 'kpi-val', '4 / 5 Rooms'), el('div', 'kpi-sub', '80% Occupancy Rate'));
+      kpiGrid.append(k1, k2, k3);
+
+      const mGrid = el('section', 'main-grid');
+      const cTbl = el('div', 'card'); cTbl.id = 'cardRoomsTable';
+      const cTblH = el('div', 'card-header'); cTblH.append(el('div', 'card-title', 'Rooms & Tenants Monitoring'));
+      const tblWrap = el('div'); tblWrap.style.overflowX = 'auto';
+      const tbl = el('table');
+      const thead = el('thead'); const htr = el('tr');
+      const cols = ['Room', 'Tenant', 'Status', 'Total Bill'];
+      cols.forEach(c => htr.append(el('th', '', c)));
+      thead.append(htr); tbl.append(thead);
+
+      const tbody = el('tbody');
+      const rows = [
+        { rm: 'Room 101 - Studio', tn: 'Juan Dela Cruz', st: 'Paid', cls: 'st-paid', bill: '₱4,190.00', idSt: '', idBl: '' },
+        { rm: 'Room 102 - Studio', tn: 'Maria Santos', st: 'Due Soon', cls: 'st-duesoon', bill: '₱4,325.00', idSt: 'mariaStatusBadge', idBl: 'mariaTableBill' },
+        { rm: 'Room 103 - Bedspace', tn: 'Carlo Reyes', st: 'Overdue', cls: 'st-overdue', bill: '₱2,102.50', idSt: '', idBl: '' },
+        { rm: 'Room 104 - Bedspace', tn: 'Alyssa Gomez', st: 'Paid', cls: 'st-paid', bill: '₱2,102.50', idSt: '', idBl: '' }
+      ];
+      rows.forEach(r => {
+        const tr = el('tr');
+        const td1 = el('td'); td1.append(el('span', 'room-pill', r.rm));
+        const td2 = el('td'); td2.append(el('strong', '', r.tn));
+        const td3 = el('td'); const sp = el('span', 'status-pill ' + r.cls, r.st); if (r.idSt) sp.id = r.idSt; td3.append(sp);
+        const td4 = el('td'); const sb = el('strong', '', r.bill); if (r.idBl) sb.id = r.idBl; td4.append(sb);
+        tr.append(td1, td2, td3, td4);
+        tbody.append(tr);
+      });
+      tbl.append(tbody); tblWrap.append(tbl); cTbl.append(cTblH, tblWrap);
+
+      // Landlord Quick POS Card
+      const cPos = el('div', 'card'); cPos.id = 'cardLandlordPos';
+      const cPosH = el('div', 'card-header');
+      cPosH.append(el('div', 'card-title', 'Quick Sub-Meter POS'), el('span', 'room-pill', 'Room 102 (Maria)'));
+
+      const pBox = el('div', 'photo-box');
+      const pTop = el('div'); pTop.style.display = 'flex'; pTop.style.justifyContent = 'space-between'; pTop.style.fontSize = '11.5px'; pTop.style.fontWeight = '700';
+      const pBadge = el('span', '', '1,290 kWh'); pBadge.id = 'posReadingBadge'; pBadge.style.color = 'var(--blue)';
+      pTop.append(el('span', '', 'Sub-Meter Photo Proof'), pBadge);
+      const lImg = el('img'); lImg.id = 'landlordMeterImg';
+      pBox.append(pTop, lImg);
+
+      const fRow = el('div', 'form-row');
+      const d1 = el('div'); const i1 = el('input'); i1.type = 'number'; i1.value = 1240; i1.readOnly = true;
+      d1.append(el('label', '', 'Previous Reading'), i1);
+      const d2 = el('div'); const i2 = el('input'); i2.type = 'number'; i2.id = 'posCurrInput'; i2.value = 1290; i2.readOnly = true;
+      d2.append(el('label', '', 'Current Reading'), i2);
+      fRow.append(d1, d2);
+
+      const calc = el('div', 'calc-box');
+      const cl1 = el('div', 'calc-line'); cl1.append(el('span', '', 'Base Room Rent:'), el('strong', '', '₱3,500.00'));
+      const cl2 = el('div', 'calc-line');
+      const kSpan = el('span', '', '50'); kSpan.id = 'posKwhDisp';
+      const leftLbl = el('span'); leftLbl.append('Electric (', kSpan, ' kWh @ ₱13.50):');
+      const eVal = el('strong', '', '₱675.00'); eVal.id = 'posElecDisp';
+      cl2.append(leftLbl, eVal);
+      const cl3 = el('div', 'calc-line'); cl3.append(el('span', '', 'Water / Fixed Fee:'), el('strong', '', '₱150.00'));
+      const clT = el('div', 'calc-total');
+      const totVal = el('span', '', '₱4,325.00'); totVal.id = 'posTotalDisp';
+      clT.append(el('span', '', 'Total Payable:'), totVal);
+      calc.append(cl1, cl2, cl3, clT);
+
+      const bSend = el('button', 'btn-full bg-blue', 'Compute & Send Bill to Tenant');
+
+      const vBox = el('div', 'hidden'); vBox.id = 'verifyBox'; vBox.style.marginTop = '14px'; vBox.style.paddingTop = '12px'; vBox.style.borderTop = '1px solid var(--border)';
+      const vTitle = el('div', '', 'GCash Receipt Uploaded by Maria!'); vTitle.style.fontSize = '12px'; vTitle.style.fontWeight = '700'; vTitle.style.color = 'var(--green-text)'; vTitle.style.marginBottom = '6px';
+      const vPhoto = el('div', 'photo-box'); vPhoto.style.borderColor = '#86efac'; vPhoto.style.background = '#f0fdf4';
+      const rImg = el('img'); rImg.id = 'landlordReceiptImg';
+      vPhoto.append(rImg);
+      const bConf = el('button', 'btn-full bg-green', 'Confirm Payment & Issue OR');
+      vBox.append(vTitle, vPhoto, bConf);
+
+      cPos.append(cPosH, pBox, fRow, calc, bSend, vBox);
+      mGrid.append(cTbl, cPos);
+      lMain.append(kpiGrid, mGrid);
+
+      // TENANT VIEW
+      const tMain = el('main', 'container hidden'); tMain.id = 'tenantView';
+      const tGrid = el('div', 'tenant-grid');
+
+      const tc1 = el('div', 'card'); tc1.id = 'cardTenantMeter';
+      const tc1H = el('div', 'card-header'); tc1H.append(el('div', 'card-title', 'Step 1: Submit Electric Sub-Meter'), el('span', 'room-pill', 'Room 102 - Maria'));
+      const tp1 = el('div', 'photo-box');
+      const tmImg = el('img'); tmImg.id = 'tenantMeterImg';
+      const prevSub = el('div', '', 'Previous Reading: 1240 kWh'); prevSub.style.fontSize = '11px'; prevSub.style.color = 'var(--muted)';
+      tp1.append(tmImg, prevSub);
+      const tiWrap = el('div'); tiWrap.style.marginBottom = '12px';
+      const tiInp = el('input'); tiInp.type = 'number'; tiInp.id = 'tenantCurrInput'; tiInp.value = 1290; tiInp.readOnly = true;
+      tiWrap.append(el('label', '', 'Enter Current Meter Number (kWh)'), tiInp);
+      tc1.append(tc1H, tp1, tiWrap, el('button', 'btn-full bg-blue', 'Send Meter Photo & Reading'));
+
+      const tc2 = el('div', 'card'); tc2.id = 'cardTenantBill';
+      const tc2H = el('div', 'card-header');
+      const tPill = el('span', 'status-pill st-duesoon', 'Due Soon'); tPill.id = 'tenantStatusPill';
+      tc2H.append(el('div', 'card-title', 'Step 2: Statement of Account & GCash'), tPill);
+
+      const tCalc = el('div', 'calc-box'); tCalc.style.marginTop = '0';
+      const tcl1 = el('div', 'calc-line'); tcl1.append(el('span', '', 'Monthly Room Rent:'), el('strong', '', '₱3,500.00'));
+      const tcl2 = el('div', 'calc-line');
+      const tkSp = el('span', '', '50'); tkSp.id = 'tKwhDisp';
+      const tLeft = el('span'); tLeft.append('Electric Usage (', tkSp, ' kWh):');
+      const teVal = el('strong', '', '₱675.00'); teVal.id = 'tElecDisp';
+      tcl2.append(tLeft, teVal);
+      const tcl3 = el('div', 'calc-line'); tcl3.append(el('span', '', 'Water & Fixed Fee:'), el('strong', '', '₱150.00'));
+      const tclT = el('div', 'calc-total');
+      const ttVal = el('span', '', '₱4,325.00'); ttVal.id = 'tTotalDisp';
+      tclT.append(el('span', '', 'Total Amount Due:'), ttVal);
+      tCalc.append(tcl1, tcl2, tcl3, tclT);
+
+      const tp2 = el('div', 'photo-box');
+      const trImg = el('img'); trImg.id = 'tenantReceiptImg';
+      const trSub = el('div', '', 'GCash Payment Screenshot'); trSub.style.fontSize = '11px'; trSub.style.color = 'var(--muted)';
+      tp2.append(trImg, trSub);
+      tc2.append(tc2H, tCalc, tp2, el('button', 'btn-full bg-green', 'Send GCash Payment Proof'));
+
+      tGrid.append(tc1, tc2);
+      tMain.append(tGrid);
+
+      const rMod = el('div', 'modal-backdrop'); rMod.id = 'receiptModal';
+      const rPaper = el('div', 'receipt-paper');
+      const rHead = el('div'); rHead.style.textAlign = 'center'; rHead.style.borderBottom = '1px dashed #cbd5e1'; rHead.style.paddingBottom = '12px'; rHead.style.marginBottom = '14px';
+      const rTag = el('div', '', 'OFFICIAL DIGITAL RECEIPT'); rTag.style.fontSize = '11px'; rTag.style.fontWeight = '700'; rTag.style.color = 'var(--green)';
+      const rH3 = el('h3', '', 'Apartment & BH POS'); rH3.style.fontSize = '18px'; rH3.style.color = 'var(--navy)';
+      const rSub = el('div', '', 'OR #2026-1208 • Dec 2026'); rSub.style.fontSize = '11.5px'; rSub.style.color = 'var(--muted)';
+      rHead.append(rTag, rH3, rSub);
+
+      rPaper.append(rHead);
+      const rLines = [
+        ['Tenant:', 'Maria Santos'],
+        ['Unit:', 'Room 102 - Studio'],
+        ['Payment Method:', 'GCash Transfer'],
+        ['Monthly Rent:', '₱3,500.00'],
+        ['Electric Sub-Meter (65 kWh):', '₱877.50'],
+        ['Water / Fixed Fee:', '₱150.00']
+      ];
+      rLines.forEach(pair => {
+        const row = el('div', 'receipt-row');
+        row.append(el('span', '', pair.at(0)), el('strong', '', pair.at(1)));
+        rPaper.append(row);
+      });
+      const rTot = el('div', 'receipt-total');
+      const gTot = el('span', '', '₱4,527.50'); gTot.style.color = 'var(--green)';
+      rTot.append(el('span', '', 'TOTAL PAID'), gTot);
+      const bClose = el('button', 'btn-full bg-blue', 'Close Receipt'); bClose.style.marginTop = '14px';
+      bClose.onclick = () => rMod.classList.remove('open');
+      rPaper.append(rTot, bClose);
+      rMod.append(rPaper);
+
+      const toast = el('div', 'toast', 'Notification'); toast.id = 'toastBox';
+      const capBar = el('div', 'demo-captions');
+      const cStep = el('span', 'cap-step', 'INTERACTIVE DEMO'); cStep.id = 'demoStepBadge';
+      const cText = el('div', 'cap-text', 'Click [▶ Play Demo] or press [D] to watch the automatic walkthrough!'); cText.id = 'demoCaptionText';
+      const cBtn = el('button', 'btn-demo-start', '▶ Play Demo'); cBtn.onclick = startAutoDemo;
+      capBar.append(cStep, cText, cBtn);
+
+      root.append(top, wb, lMain, tMain, rMod, toast, capBar);
+    }
+
+    let timers = new Array();
+
+    function playChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.setValueAtTime(880, now + 0.12);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.start(now); osc.stop(now + 0.45);
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      playChime();
+      const t = document.getElementById('toastBox');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    function setCaption(step, text) {
+      document.getElementById('demoStepBadge').textContent = step;
+      document.getElementById('demoCaptionText').textContent = text;
+    }
+
+    function clearHighlights() {
+      const ids = ['cardRoomsTable', 'cardLandlordPos', 'cardTenantMeter', 'cardTenantBill'];
+      ids.forEach(id => document.getElementById(id).classList.remove('highlight'));
+    }
+
+    function switchView(view) {
+      const isL = view === 'landlord';
+      document.getElementById('landlordView').classList.toggle('hidden', !isL);
+      document.getElementById('tenantView').classList.toggle('hidden', isL);
+      document.getElementById('tabLandlord').classList.toggle('active', isL);
+      document.getElementById('tabTenant').classList.toggle('active', !isL);
+    }
+
+    function resetDemoState() {
+      timers.forEach(id => clearTimeout(id));
+      timers = new Array();
+      clearHighlights();
+      switchView('landlord');
+      document.getElementById('receiptModal').classList.remove('open');
+      document.getElementById('verifyBox').classList.add('hidden');
+      document.getElementById('kpiCollected').textContent = '₱6,292.50';
+      document.getElementById('kpiCollectedSub').textContent = 'This Month (2 rooms settled)';
+      document.getElementById('kpiUnpaid').textContent = '₱6,427.50';
+      document.getElementById('kpiUnpaidSub').textContent = 'Pending tenants (2 rooms)';
+      document.getElementById('mariaStatusBadge').className = 'status-pill st-duesoon';
+      document.getElementById('mariaStatusBadge').textContent = 'Due Soon';
+      document.getElementById('mariaTableBill').textContent = '₱4,325.00';
+      document.getElementById('posReadingBadge').textContent = '1,290 kWh';
+      document.getElementById('posCurrInput').value = 1290;
+      document.getElementById('posKwhDisp').textContent = '50';
+      document.getElementById('posElecDisp').textContent = '₱675.00';
+      document.getElementById('posTotalDisp').textContent = '₱4,325.00';
+      document.getElementById('landlordMeterImg').src = IMG_METER_OLD;
+      document.getElementById('tenantMeterImg').src = IMG_METER_OLD;
+      document.getElementById('tenantCurrInput').value = 1290;
+      document.getElementById('tenantStatusPill').className = 'status-pill st-duesoon';
+      document.getElementById('tenantStatusPill').textContent = 'Due Soon';
+      document.getElementById('tKwhDisp').textContent = '50';
+      document.getElementById('tElecDisp').textContent = '₱675.00';
+      document.getElementById('tTotalDisp').textContent = '₱4,325.00';
+      document.getElementById('tenantReceiptImg').src = IMG_GCASH_WAIT;
+    }
+
+    function schedule(ms, fn) {
+      timers.push(setTimeout(fn, ms));
+    }
+
+        function moveCursorTo(targetId, doClick) {
+      let cur = document.getElementById('demoCursor');
+      if (!cur) {
+        cur = document.createElement('div');
+        cur.id = 'demoCursor';
+        cur.textContent = '👆';
+        document.body.appendChild(cur);
+        const trk = document.createElement('div'); trk.id = 'demoProgressTrack';
+        const fl = document.createElement('div'); fl.id = 'demoProgressFill';
+        trk.appendChild(fl); document.body.appendChild(trk);
+      }
+      const target = document.getElementById(targetId);
+      if (!target) return;
+      const rect = target.getBoundingClientRect();
+      cur.style.left = (rect.left + rect.width * 0.5) + 'px';
+      cur.style.top = (rect.top + rect.height * 0.5) + 'px';
+      if (doClick) {
+        setTimeout(() => {
+          cur.classList.add('clicking');
+          setTimeout(() => cur.classList.remove('clicking'), 220);
+        }, 850);
+      }
+    }
+
+    function setProgress(pct) {
+      const fl = document.getElementById('demoProgressFill');
+      if (fl) fl.style.width = pct + '%';
+    }
+
+    function startAutoDemo() {
+      resetDemoState();
+      setProgress(5);
+
+      setCaption('STEP 1 OF 6 • LANDLORD DASHBOARD', 'Real-time overview of collected rent, unpaid balances, and room statuses.');
+      document.getElementById('cardRoomsTable').classList.add('highlight');
+      moveCursorTo('cardRoomsTable', false);
+
+      schedule(4500, () => {
+        setProgress(20);
+        clearHighlights();
+        moveCursorTo('tabTenant', true);
+      });
+
+      schedule(5500, () => {
+        switchView('tenant');
+        document.getElementById('cardTenantMeter').classList.add('highlight');
+        setCaption('STEP 2 OF 6 • TENANT PHONE PORTAL', 'Tenants open the link on their phone to upload their electric sub-meter photo.');
+        moveCursorTo('tenantCurrInput', true);
+      });
+
+      schedule(8000, () => {
+        setProgress(35);
+        document.getElementById('tenantMeterImg').src = IMG_METER_NEW;
+        document.getElementById('tenantCurrInput').value = 1305;
+        setCaption('STEP 2 OF 6 • SUB-METER UPLOAD', 'Maria (Room 102) snaps her sub-meter photo and enters 1,305 kWh.');
+        moveCursorTo('cardTenantMeter', true);
+      });
+
+      schedule(10500, () => {
+        setProgress(45);
+        showToast('Meter reading (1,305 kWh) sent to Landlord!');
+      });
+
+      schedule(13000, () => {
+        setProgress(55);
+        clearHighlights();
+        moveCursorTo('tabLandlord', true);
+      });
+
+      schedule(14000, () => {
+        switchView('landlord');
+        document.getElementById('cardLandlordPos').classList.add('highlight');
+        document.getElementById('landlordMeterImg').src = IMG_METER_NEW;
+        document.getElementById('posReadingBadge').textContent = '1,305 kWh';
+        document.getElementById('posCurrInput').value = 1305;
+        document.getElementById('posKwhDisp').textContent = '65';
+        document.getElementById('posElecDisp').textContent = '₱877.50';
+        document.getElementById('posTotalDisp').textContent = '₱4,527.50';
+        setCaption('STEP 3 OF 6 • AUTOMATIC COMPUTATION', 'System auto-calculates 65 kWh × ₱13.50 + Rent + Water = ₱4,527.50.');
+        moveCursorTo('cardLandlordPos', true);
+      });
+
+      schedule(17500, () => {
+        setProgress(65);
+        document.getElementById('mariaStatusBadge').className = 'status-pill st-billsent';
+        document.getElementById('mariaStatusBadge').textContent = 'Bill Sent';
+        document.getElementById('mariaTableBill').textContent = '₱4,527.50';
+        showToast('Statement of Account sent to Maria Santos!');
+      });
+
+      schedule(20500, () => {
+        setProgress(75);
+        clearHighlights();
+        switchView('tenant');
+        document.getElementById('cardTenantBill').classList.add('highlight');
+        document.getElementById('tenantStatusPill').className = 'status-pill st-billsent';
+        document.getElementById('tenantStatusPill').textContent = 'Bill Sent';
+        document.getElementById('tKwhDisp').textContent = '65';
+        document.getElementById('tElecDisp').textContent = '₱877.50';
+        document.getElementById('tTotalDisp').textContent = '₱4,527.50';
+        setCaption('STEP 4 OF 6 • GCASH PAYMENT UPLOAD', 'Tenant views updated bill (₱4,527.50) and uploads her GCash payment screenshot.');
+        moveCursorTo('cardTenantBill', true);
+      });
+
+      schedule(23500, () => {
+        setProgress(82);
+        document.getElementById('tenantReceiptImg').src = IMG_GCASH_PAID;
+        showToast('GCash receipt uploaded! Landlord notified.');
+      });
+
+      schedule(26500, () => {
+        setProgress(90);
+        clearHighlights();
+        switchView('landlord');
+        document.getElementById('cardLandlordPos').classList.add('highlight');
+        document.getElementById('landlordReceiptImg').src = IMG_GCASH_PAID;
+        document.getElementById('verifyBox').classList.remove('hidden');
+        setCaption('STEP 5 OF 6 • PAYMENT VERIFICATION', 'Landlord verifies the GCash reference number directly on the dashboard.');
+        moveCursorTo('verifyBox', true);
+      });
+
+      schedule(30500, () => {
+        setProgress(100);
+        clearHighlights();
+        document.getElementById('verifyBox').classList.add('hidden');
+        document.getElementById('mariaStatusBadge').className = 'status-pill st-paid';
+        document.getElementById('mariaStatusBadge').textContent = 'Paid';
+        document.getElementById('kpiCollected').textContent = '₱10,820.00';
+        document.getElementById('kpiCollectedSub').textContent = 'This Month (3 rooms settled)';
+        document.getElementById('kpiUnpaid').textContent = '₱2,102.50';
+        document.getElementById('kpiUnpaidSub').textContent = 'Pending tenants (1 room)';
+        document.getElementById('receiptModal').classList.add('open');
+        showToast('Payment Confirmed & Official Receipt Issued!');
+        setCaption('STEP 6 OF 6 • DEMO COMPLETE', 'Official Receipt issued & totals updated! Click [▶ Play Demo] to replay anytime.');
+      });
+    }
+
+    window.addEventListener('keydown', e => {
+      if (e.code === 'KeyD' || e.code === 'Space') {
+        e.preventDefault();
+        startAutoDemo();
+      }
+    });
+
+    buildDemoInterface();
+    resetDemoState();
+  </script>
+</body>
+</html>
