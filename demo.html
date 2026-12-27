@@ -394,16 +394,21 @@
       }
       const target = document.getElementById(targetId);
       if (!target) return;
-      const rect = target.getBoundingClientRect();
-      cur.style.left = (rect.left + rect.width * 0.5) + 'px';
-      cur.style.top = (rect.top + rect.height * 0.5) + 'px';
-      if (doClick) {
-        setTimeout(() => {
-          cur.classList.add('clicking');
-          setTimeout(() => cur.classList.remove('clicking'), 220);
-        }, 850);
-      }
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      setTimeout(() => {
+        const rect = target.getBoundingClientRect();
+        cur.style.left = (rect.left + rect.width * 0.5) + 'px';
+        cur.style.top = (rect.top + rect.height * 0.5) + 'px';
+        if (doClick) {
+          setTimeout(() => {
+            cur.classList.add('clicking');
+            setTimeout(() => cur.classList.remove('clicking'), 220);
+          }, 650);
+        }
+      }, 380);
     }
+
 
     function setProgress(pct) {
       const fl = document.getElementById('demoProgressFill');
